@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="theme-color" content="#534AB7"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="GymAI"/>
+<title>GymAI Coach</title>
+<link rel="manifest" href="manifest.json"/>
+<link rel="icon" href="icons/icon-192.png"/>
+<link rel="apple-touch-icon" href="icons/icon-192.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css"/>
+<style>
+:root {
+  --bg:       #0F0F10;
+  --bg2:      #1A1A1D;
+  --bg3:      #242428;
+  --border:   rgba(255,255,255,0.08);
+  --border2:  rgba(255,255,255,0.13);
+  --txt:      #F0EFF5;
+  --txt2:     #9896A8;
+  --txt3:     #5C5A6B;
+  --accent:   #6C63FF;
+  --accent2:  #534AB7;
+  --red:      #E24B4A;
+  --red-bg:   rgba(226,75,74,0.12);
+  --green:    #34D07A;
+  --green-bg: rgba(52,208,122,0.12);
+  --amber:    #F5A623;
+  --amber-bg: rgba(245,166,35,0.12);
+  --blue:     #5BA4F5;
+  --blue-bg:  rgba(91,164,245,0.12);
+  --font: 'Noto Sans JP', sans-serif;
+  --mono: 'DM Mono', monospace;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--txt); font-family: var(--font); }
+
+/* ── APP SHELL ── */
+.app {
+  display: flex; flex-direction: column;
+  height: 100%; max-width: 430px; margin: 0 auto;
+  background: var(--bg);
+}
+
+/* ── HEADER ── */
+.header {
+  flex-shrink: 0;
+  padding: calc(var(--safe-top) + 12px) 16px 12px;
+  background: var(--bg2);
+  border-bottom: 0.5px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.app-logo { display: flex; align-items: center; gap: 8px; }
+.logo-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; color: white;
+}
+.app-name { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+.app-name span { color: var(--accent); }
+.hr-pill {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--bg3); border: 0.5px solid var(--border2);
+  border-radius: 20px; padding: 5px 11px;
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  transition: all 0.2s;
+}
+.hr-pill.connected { background: var(--red-bg); border-color: rgba(226,75,74,0.3); color: var(--red); }
+.hr-pill.connecting { background: var(--amber-bg); border-color: rgba(245,166,35,0.3); color: var(--amber); }
+.hr-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--txt3); }
+.hr-dot.pulse { background: var(--red); animation: pulse 1s ease-in-out infinite; }
+.hr-dot.blink { background: var(--amber); animation: blink 0.6s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.5);opacity:0.7} }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+/* ── SCROLL AREA ── */
+.scroll-area {
+  flex: 1; overflow-y: auto; overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+.scroll-area::-webkit-scrollbar { display: none; }
+.tab-content { display: none; padding: 14px 14px calc(var(--safe-bot) + 14px); }
+.tab-content.active { display: block; }
+
+/* ── NAV ── */
+.nav {
+  flex-shrink: 0;
+  display: flex;
+  background: var(--bg2);
+  border-top: 0.5px solid var(--border);
+  padding-bottom: var(--safe-bot);
+}
+.nav-btn {
+  flex: 1; border: none; background: none; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 3px; padding: 10px 2px 8px;
+  color: var(--txt3); font-family: var(--font); font-size: 10px;
+  transition: color 0.15s;
+}
+.nav-btn i { font-size: 22px; }
+.nav-btn.active { color: var(--accent); }
+.nav-btn.active i { color: var(--accent); }
+
+/* ── SECTION LABEL ── */
+.sec-label {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--txt3);
+  margin: 0 0 10px;
+}
+
+/* ── CARDS ── */
+.card {
+  background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: var(--r-lg); padding: 14px; margin-bottom: 10px;
+}
+.card-title {
+  font-size: 14px; font-weight: 500; color: var(--txt);
+  margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+}
+
+/* ── HR MONITOR ── */
+.hr-big-display {
+  display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px;
+}
+.hr-number {
+  font-size: 64px; font-weight: 700; font-family: var(--mono);
+  color: var(--txt2); line-height: 1; transition: color 0.4s;
+}
+.hr-number.live { color: var(--red); }
+.hr-bpm { font-size: 16px; color: var(--txt3); }
+.hr-zone-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.hr-zone-lbl { font-size: 13px; color: var(--txt2); }
+.zone-badge {
+  font-size: 12px; font-weight: 500; padding: 3px 10px;
+  border-radius: 20px;
+}
+.z-rest   { background: var(--green-bg); color: var(--green); }
+.z-warm   { background: rgba(100,200,80,0.12); color: #7DC55A; }
+.z-fat    { background: var(--amber-bg); color: var(--amber); }
+.z-cardio { background: rgba(240,130,50,0.12); color: #F07832; }
+.z-max    { background: var(--red-bg); color: var(--red); }
+
+.hr-canvas-wrap {
+  height: 64px; background: var(--bg3); border-radius: var(--r-sm);
+  overflow: hidden; margin-bottom: 12px; position: relative;
+}
+.hr-canvas-wrap canvas { width: 100%; height: 100%; }
+
+.hr-stats-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.hr-stat {
+  background: var(--bg3); border-radius: var(--r-sm);
+  padding: 10px 8px; text-align: center;
+}
+.hr-stat-val { font-size: 20px; font-weight: 700; font-family: var(--mono); color: var(--txt); }
+.hr-stat-key { font-size: 11px; color: var(--txt3); margin-top: 2px; }
+
+.btn-primary {
+  width: 100%; padding: 13px; border: none;
+  border-radius: var(--r-md); font-size: 14px; font-weight: 500;
+  font-family: var(--font); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: opacity 0.2s, transform 0.1s;
+}
+.btn-primary:active { transform: scale(0.98); opacity: 0.85; }
+.btn-connect { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; }
+.btn-disconnect { background: var(--red-bg); color: var(--red); border: 0.5px solid rgba(226,75,74,0.3); }
+.btn-connecting { background: var(--amber-bg); color: var(--amber); border: 0.5px solid rgba(245,166,35,0.3); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.ble-status { font-size: 12px; color: var(--txt3); text-align: center; margin-top: 8px; line-height: 1.6; }
+.ble-status.ok { color: var(--green); }
+.ble-status.err { color: var(--red); }
+.ble-status.warn { color: var(--amber); }
+
+.step-card {
+  background: var(--bg3); border-radius: var(--r-sm);
+  padding: 11px 13px; margin-bottom: 7px;
+  font-size: 13px; color: var(--txt2); line-height: 1.7;
+  display: flex; gap: 10px;
+}
+.step-num {
+  width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+  background: var(--accent2); color: white;
+  font-size: 11px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  margin-top: 1px;
+}
+.step-card strong { color: var(--txt); font-weight: 500; }
+
+/* ── HR LIVE BANNER in LOG ── */
+.hr-banner {
+  display: none; align-items: center; justify-content: space-between;
+  background: var(--red-bg); border: 0.5px solid rgba(226,75,74,0.25);
+  border-radius: var(--r-sm); padding: 10px 14px; margin-bottom: 12px;
+}
+.hr-banner.show { display: flex; }
+.hr-banner-lbl { font-size: 12px; color: rgba(226,75,74,0.8); display: flex; align-items: center; gap: 5px; }
+.hr-banner-val { font-size: 22px; font-weight: 700; font-family: var(--mono); color: var(--red); }
+
+/* ── MACHINE CARDS ── */
+.machine-card {
+  background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: var(--r-lg); padding: 13px; margin-bottom: 10px;
+}
+.machine-hdr {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.machine-name-row { display: flex; align-items: center; gap: 9px; }
+.m-icon {
+  width: 32px; height: 32px; border-radius: 9px;
+  background: rgba(108,99,255,0.15); color: var(--accent);
+  display: flex; align-items: center; justify-content: center; font-size: 16px;
+}
+.m-name { font-size: 14px; font-weight: 500; }
+.badge-row { display: flex; gap: 5px; align-items: center; }
+.badge {
+  font-size: 11px; padding: 2px 8px; border-radius: 20px;
+  font-weight: 500;
+}
+.badge-hs { background: var(--blue-bg); color: var(--blue); }
+.badge-done { background: var(--green-bg); color: var(--green); }
+.vol-row { font-size: 12px; color: var(--txt3); margin-bottom: 8px; font-family: var(--mono); }
+
+.set-row {
+  display: flex; align-items: center; gap: 7px; margin-bottom: 7px;
+}
+.set-lbl { font-size: 12px; color: var(--txt3); min-width: 32px; font-family: var(--mono); }
+.num-input {
+  background: var(--bg3); border: 0.5px solid var(--border2);
+  border-radius: 8px; padding: 7px 6px; font-size: 14px;
+  color: var(--txt); width: 62px; text-align: center;
+  font-family: var(--mono); outline: none; transition: border-color 0.15s;
+  -webkit-appearance: none;
+}
+.num-input:focus { border-color: var(--accent); }
+.unit-lbl { font-size: 12px; color: var(--txt3); }
+.done-btn {
+  width: 30px; height: 30px; border-radius: 50%; border: none;
+  background: var(--bg3); color: var(--txt3); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; transition: all 0.15s; flex-shrink: 0;
+}
+.done-btn.ok { background: var(--green-bg); color: var(--green); }
+
+.add-set-btn {
+  width: 100%; padding: 7px; background: none;
+  border: 0.5px dashed var(--border2); border-radius: var(--r-sm);
+  color: var(--txt3); font-size: 13px; cursor: pointer;
+  font-family: var(--font); transition: border-color 0.15s;
+}
+.add-set-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.add-machine-btn {
+  width: 100%; padding: 12px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none; border-radius: var(--r-md); color: white;
+  font-size: 14px; font-weight: 500; cursor: pointer; font-family: var(--font);
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  margin-bottom: 14px; transition: opacity 0.2s;
+}
+.add-machine-btn:active { opacity: 0.85; }
+
+/* ── HISTORY ── */
+.vol-chart {
+  display: flex; align-items: flex-end; gap: 6px; height: 72px;
+  margin-bottom: 10px;
+}
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+.bar-fill { width: 100%; border-radius: 4px 4px 0 0; background: var(--bg3); min-height: 4px; transition: height 0.4s; }
+.bar-fill.hi { background: linear-gradient(to top, var(--accent2), var(--accent)); }
+.bar-lbl { font-size: 10px; color: var(--txt3); }
+.hist-item {
+  background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: var(--r-lg); padding: 13px; margin-bottom: 8px;
+}
+.hist-date-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.hist-date { font-size: 13px; font-weight: 500; }
+.hist-tag { font-size: 11px; background: var(--green-bg); color: var(--green); padding: 2px 9px; border-radius: 20px; }
+.hist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hist-stat { background: var(--bg3); border-radius: var(--r-sm); padding: 10px; text-align: center; }
+.h-val { font-size: 20px; font-weight: 700; font-family: var(--mono); }
+.h-key { font-size: 11px; color: var(--txt3); margin-top: 2px; }
+
+/* ── AI ── */
+.goal-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.chip {
+  padding: 6px 12px; border-radius: 20px; font-size: 12px;
+  border: 0.5px solid var(--border2); cursor: pointer;
+  color: var(--txt2); background: var(--bg3); transition: all 0.15s;
+}
+.chip.active { background: var(--accent2); color: white; border-color: var(--accent); }
+
+.advice-box {
+  background: var(--bg3); border-radius: var(--r-sm);
+  padding: 13px; font-size: 13px; color: var(--txt2);
+  line-height: 1.75; min-height: 64px;
+}
+.advice-box.loading { display: flex; align-items: center; gap: 10px; }
+.dots { display: flex; gap: 5px; }
+.dots span {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+  animation: bounce 1.2s ease-in-out infinite;
+}
+.dots span:nth-child(2) { animation-delay: 0.2s; }
+.dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-8px)} }
+
+.ai-ask {
+  width: 100%; background: var(--bg3); border: 0.5px solid var(--border2);
+  border-radius: var(--r-sm); padding: 11px 13px; font-size: 13px;
+  color: var(--txt); font-family: var(--font); resize: none; height: 80px;
+  outline: none; margin-bottom: 10px; transition: border-color 0.15s;
+}
+.ai-ask:focus { border-color: var(--accent); }
+
+/* ── PROFILE ── */
+.profile-hero {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 14px;
+}
+.avatar-big {
+  width: 58px; height: 58px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center; font-size: 26px;
+}
+.p-name { font-size: 16px; font-weight: 700; }
+.p-sub { font-size: 12px; color: var(--txt2); margin-top: 3px; }
+.karate-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(240,130,40,0.12); color: #F07832;
+  font-size: 11px; padding: 3px 9px; border-radius: 20px; margin-top: 6px;
+}
+.p-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.p-stat { background: var(--bg3); border-radius: var(--r-sm); padding: 10px; text-align: center; }
+.p-val { font-size: 18px; font-weight: 700; font-family: var(--mono); }
+.p-key { font-size: 11px; color: var(--txt3); margin-top: 2px; }
+.p-row { display: flex; gap: 6px; align-items: center; padding: 7px 0; border-bottom: 0.5px solid var(--border); font-size: 13px; color: var(--txt2); }
+.p-row:last-child { border: none; }
+.p-row i { color: var(--accent); font-size: 16px; width: 20px; }
+
+/* ── MENU ── */
+.menu-card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--r-lg); padding: 14px; margin-bottom: 10px; }
+.menu-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
+.menu-name { font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+.ex-item { display: flex; gap: 8px; padding: 5px 0; border-bottom: 0.5px solid var(--border); font-size: 13px; color: var(--txt2); line-height: 1.5; }
+.ex-item:last-child { border: none; }
+.ex-num { color: var(--accent); font-weight: 700; font-family: var(--mono); min-width: 18px; }
+
+/* ── MODAL ── */
+.modal-bg {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px); display: none;
+  align-items: flex-end; justify-content: center; z-index: 100;
+  padding-bottom: var(--safe-bot);
+}
+.modal-bg.open { display: flex; }
+.modal {
+  background: var(--bg2); border-radius: var(--r-lg) var(--r-lg) 0 0;
+  padding: 20px; width: 100%; max-width: 430px;
+  border-top: 0.5px solid var(--border2);
+  max-height: 80vh; overflow-y: auto;
+}
+.modal-title { font-size: 16px; font-weight: 700; margin-bottom: 14px; }
+.hs-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.hs-item {
+  padding: 11px 13px; background: var(--bg3);
+  border: 0.5px solid var(--border); border-radius: var(--r-sm);
+  font-size: 13px; color: var(--txt); cursor: pointer;
+  display: flex; justify-content: space-between; align-items: center;
+  transition: border-color 0.15s;
+}
+.hs-item:hover { border-color: var(--accent); }
+.modal-divider { text-align: center; font-size: 12px; color: var(--txt3); margin: 10px 0; }
+.modal-input {
+  width: 100%; background: var(--bg3);
+  border: 0.5px solid var(--border2); border-radius: var(--r-sm);
+  padding: 11px 13px; font-size: 14px; color: var(--txt);
+  font-family: var(--font); outline: none; margin-bottom: 12px;
+  transition: border-color 0.15s;
+}
+.modal-input:focus { border-color: var(--accent); }
+.modal-btns { display: flex; gap: 8px; }
+.btn-cancel {
+  flex: 1; padding: 12px; background: var(--bg3);
+  border: 0.5px solid var(--border2); border-radius: var(--r-sm);
+  cursor: pointer; font-family: var(--font); color: var(--txt2); font-size: 14px;
+}
+.btn-ok {
+  flex: 1; padding: 12px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none; border-radius: var(--r-sm);
+  cursor: pointer; font-family: var(--font); color: white; font-size: 14px; font-weight: 500;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="app-logo">
+      <div class="logo-icon"><i class="ti ti-barbell"></i></div>
+      <div class="app-name">Gym<span>AI</span> Coach</div>
+    </div>
+    <div class="hr-pill" id="hr-pill" onclick="toggleBLE()">
+      <div class="hr-dot" id="hr-dot"></div>
+      <span id="hr-pill-val">-- bpm</span>
+    </div>
+  </div>
+
+  <!-- SCROLL AREA -->
+  <div class="scroll-area">
+
+    <!-- ❤️ HEART RATE TAB -->
+    <div class="tab-content" id="tab-hr">
+      <p class="sec-label">リアルタイム心拍モニター</p>
+      <div class="card">
+        <div class="hr-big-display">
+          <span class="hr-number" id="hr-num">--</span>
+          <span class="hr-bpm">bpm</span>
+        </div>
+        <div class="hr-zone-row">
+          <span class="hr-zone-lbl" id="hr-zone-lbl">接続待ち</span>
+          <span class="zone-badge z-rest" id="hr-zone-badge">---</span>
+        </div>
+        <div class="hr-canvas-wrap">
+          <canvas id="hr-canvas"></canvas>
+        </div>
+        <div class="hr-stats-row">
+          <div class="hr-stat"><div class="hr-stat-val" id="hr-s-min">--</div><div class="hr-stat-key">最小</div></div>
+          <div class="hr-stat"><div class="hr-stat-val" id="hr-s-avg">--</div><div class="hr-stat-key">平均</div></div>
+          <div class="hr-stat"><div class="hr-stat-val" id="hr-s-max">--</div><div class="hr-stat-key">最大</div></div>
+        </div>
+      </div>
+      <button class="btn-primary btn-connect" id="connect-btn" onclick="toggleBLE()">
+        <i class="ti ti-bluetooth"></i><span id="connect-txt">Huawei Watch に接続</span>
+      </button>
+      <p class="ble-status" id="ble-msg">Android Chrome でのみ動作します</p>
+
+      <p class="sec-label" style="margin-top:16px;">接続手順</p>
+      <div class="step-card"><div class="step-num">1</div><div><strong>ウォッチ側：</strong>ワークアウト開始 → 設定 → 心拍数ブロードキャスト をオン</div></div>
+      <div class="step-card"><div class="step-num">2</div><div><strong>このアプリ：</strong>「接続」ボタンをタップ → デバイス選択ダイアログが出ます</div></div>
+      <div class="step-card"><div class="step-num">3</div><div><strong>デバイス選択：</strong>リストから「HUAWEI Watch GT3 Pro」を選択</div></div>
+      <div class="step-card"><div class="step-num">4</div><div><strong>完了：</strong>心拍数がリアルタイムで表示されます 🎉</div></div>
+    </div>
+
+    <!-- 📋 LOG TAB -->
+    <div class="tab-content active" id="tab-log">
+      <p class="sec-label">本日のトレーニング</p>
+      <div class="hr-banner" id="hr-banner">
+        <span class="hr-banner-lbl"><i class="ti ti-heart-filled"></i> 現在の心拍</span>
+        <span class="hr-banner-val" id="hr-banner-val">-- bpm</span>
+      </div>
+      <button class="add-machine-btn" onclick="openModal()"><i class="ti ti-plus"></i> マシンを追加</button>
+      <div id="machines-wrap"></div>
+    </div>
+
+    <!-- 📈 HISTORY TAB -->
+    <div class="tab-content" id="tab-history">
+      <p class="sec-label">過去の記録</p>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-chart-bar" style="color:var(--accent)"></i> 総ボリューム推移</div>
+        <div class="vol-chart" id="vol-chart"></div>
+      </div>
+      <div id="hist-wrap"></div>
+    </div>
+
+    <!-- 🤖 AI TAB -->
+    <div class="tab-content" id="tab-ai">
+      <p class="sec-label">AIパーソナルコーチ</p>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-robot" style="color:var(--accent)"></i> 空手特化アドバイス</div>
+        <div class="goal-chips">
+          <div class="chip active" onclick="selGoal(this,'打撃力強化（突き・蹴り）')">👊 打撃力</div>
+          <div class="chip" onclick="selGoal(this,'瞬発力・爆発的パワー向上')">⚡ 瞬発力</div>
+          <div class="chip" onclick="selGoal(this,'体幹・スタビリティ強化')">🧱 体幹</div>
+          <div class="chip" onclick="selGoal(this,'試合前コンディショニング')">🥋 試合前</div>
+          <div class="chip" onclick="selGoal(this,'怪我予防・リカバリー（43歳向け）')">🔧 回復</div>
+        </div>
+        <div class="advice-box" id="advice-box">目標を選んでボタンを押すと、あなたの心拍データと記録に基づいたアドバイスが届きます。</div>
+        <button class="btn-primary btn-connect" style="margin-top:10px;" onclick="getAdvice()"><i class="ti ti-sparkles"></i> アドバイスを受ける</button>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-message-chatbot" style="color:var(--accent)"></i> トレーナーに相談</div>
+        <textarea class="ai-ask" id="ai-q" placeholder="例：回し蹴りのスピードを上げたい、ベンチプレスで肩が痛い..."></textarea>
+        <button class="btn-primary btn-connect" onclick="askQ()"><i class="ti ti-send"></i> 質問する</button>
+        <div class="advice-box" id="qa-box" style="margin-top:10px;display:none;"></div>
+      </div>
+    </div>
+
+    <!-- 📝 MENU TAB -->
+    <div class="tab-content" id="tab-menu">
+      <p class="sec-label">極真空手選手向けメニュー</p>
+      <div class="menu-card">
+        <div class="menu-hdr">
+          <span class="menu-name"><i class="ti ti-bolt" style="color:#F07832"></i> 打撃力強化</span>
+          <span class="badge badge-hs" style="background:rgba(240,130,40,0.12);color:#F07832;">パワー</span>
+        </div>
+        <div class="ex-item"><span class="ex-num">1.</span><span>HS チェストプレス — 3rep×5set (90%RM) 突きの爆発力</span></div>
+        <div class="ex-item"><span class="ex-num">2.</span><span>HS ショルダープレス — 5rep×4set 上段の破壊力</span></div>
+        <div class="ex-item"><span class="ex-num">3.</span><span>HS ローロウ — 5rep×4set 引き手の強化</span></div>
+        <div class="ex-item"><span class="ex-num">4.</span><span>HS ヒップスラスト — 5rep×4set 蹴りの根源</span></div>
+        <div class="ex-item"><span class="ex-num">5.</span><span>メディシンボール回転投げ — 10rep×3set</span></div>
+      </div>
+      <div class="menu-card">
+        <div class="menu-hdr">
+          <span class="menu-name"><i class="ti ti-run" style="color:var(--blue)"></i> 瞬発力・爆発力</span>
+          <span class="badge" style="background:var(--blue-bg);color:var(--blue);">瞬発力</span>
+        </div>
+        <div class="ex-item"><span class="ex-num">1.</span><span>HS スクワット — 3rep×6set (70%RM・爆発的)</span></div>
+        <div class="ex-item"><span class="ex-num">2.</span><span>HS レッグプレス — 5rep×4set (爆発的コンセントリック)</span></div>
+        <div class="ex-item"><span class="ex-num">3.</span><span>パワークリーン — 3rep×5set</span></div>
+        <div class="ex-item"><span class="ex-num">4.</span><span>ボックスジャンプ — 5rep×5set (完全休息)</span></div>
+        <div class="ex-item"><span class="ex-num">5.</span><span>スプリント20m×8本 (2分インターバル)</span></div>
+      </div>
+      <div class="menu-card">
+        <div class="menu-hdr">
+          <span class="menu-name"><i class="ti ti-refresh" style="color:var(--green)"></i> 回復・コンディション</span>
+          <span class="badge" style="background:var(--green-bg);color:var(--green);">43歳向け</span>
+        </div>
+        <div class="ex-item"><span class="ex-num">1.</span><span>HS ロウ(軽め) — 15rep×3set 肩甲骨の可動域維持</span></div>
+        <div class="ex-item"><span class="ex-num">2.</span><span>HS レッグカール — 15rep×3set ハムスト保護</span></div>
+        <div class="ex-item"><span class="ex-num">3.</span><span>ファームウォーク — 30秒×4set</span></div>
+        <div class="ex-item"><span class="ex-num">4.</span><span>バンドストレッチ — 各部位2分</span></div>
+        <div class="ex-item"><span class="ex-num">5.</span><span>コントラストシャワー (温冷交互)</span></div>
+      </div>
+    </div>
+
+    <!-- 👤 PROFILE TAB -->
+    <div class="tab-content" id="tab-profile">
+      <p class="sec-label">プロフィール</p>
+      <div class="card">
+        <div class="profile-hero">
+          <div class="avatar-big">🥋</div>
+          <div>
+            <div class="p-name">極真空手アスリート</div>
+            <div class="p-sub">1982年8月1日生まれ（43歳）</div>
+            <div class="karate-pill"><i class="ti ti-trophy" style="font-size:13px"></i> 極真空手 世界大会出場</div>
+          </div>
+        </div>
+        <div class="p-stats">
+          <div class="p-stat"><div class="p-val">174<span style="font-size:11px;font-family:var(--font)">cm</span></div><div class="p-key">身長</div></div>
+          <div class="p-stat"><div class="p-val">74<span style="font-size:11px;font-family:var(--font)">kg</span></div><div class="p-key">体重</div></div>
+          <div class="p-stat"><div class="p-val">30<span style="font-size:11px;font-family:var(--font)">年</span></div><div class="p-key">空手歴</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:8px;"><i class="ti ti-device-watch" style="color:var(--accent)"></i> 使用機器</div>
+        <div class="p-row"><i class="ti ti-barbell"></i> Hammer Strength（プレートロード式）</div>
+        <div class="p-row"><i class="ti ti-heart-rate-monitor"></i> Huawei Watch GT3 Pro（BLE心拍連携）</div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:8px;"><i class="ti ti-brain" style="color:var(--accent)"></i> AIコーチが考慮すること</div>
+        <div class="p-row"><i class="ti ti-check"></i> 30年の競技歴による関節・腱への蓄積負荷</div>
+        <div class="p-row"><i class="ti ti-check"></i> 43歳のテストステロン・回復力の変化</div>
+        <div class="p-row"><i class="ti ti-check"></i> 空手の動作パターン（回旋・片脚荷重）</div>
+        <div class="p-row"><i class="ti ti-check"></i> Hammer Strengthの特性（左右独立軌道）</div>
+        <div class="p-row"><i class="ti ti-check"></i> 世界大会レベルの競技強度への対応</div>
+        <div class="p-row"><i class="ti ti-check"></i> リアルタイム心拍ゾーンに基づく強度調整</div>
+      </div>
+    </div>
+  </div><!-- /scroll-area -->
+
+  <!-- BOTTOM NAV -->
+  <nav class="nav">
+    <button class="nav-btn" onclick="switchTab('hr',this)"><i class="ti ti-heart-rate-monitor"></i><span>心拍</span></button>
+    <button class="nav-btn active" onclick="switchTab('log',this)"><i class="ti ti-clipboard-list"></i><span>記録</span></button>
+    <button class="nav-btn" onclick="switchTab('history',this)"><i class="ti ti-history"></i><span>履歴</span></button>
+    <button class="nav-btn" onclick="switchTab('ai',this)"><i class="ti ti-robot"></i><span>AIコーチ</span></button>
+    <button class="nav-btn" onclick="switchTab('menu',this)"><i class="ti ti-list-check"></i><span>メニュー</span></button>
+    <button class="nav-btn" onclick="switchTab('profile',this)"><i class="ti ti-user"></i><span>情報</span></button>
+  </nav>
+</div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="modal-title"><i class="ti ti-plus"></i> マシンを追加</div>
+    <p style="font-size:12px;color:var(--txt3);margin-bottom:8px;">Hammerstrengthから選ぶ</p>
+    <div class="hs-list" id="hs-list"></div>
+    <div class="modal-divider">または手入力</div>
+    <input class="modal-input" id="m-input" placeholder="種目名を入力..."/>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">キャンセル</button>
+      <button class="btn-ok" onclick="addMachine()">追加</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONSTANTS ──────────────────────────────────────────
+const USER = {
+  age:43, gender:'男性', height:174, weight:74, maxHR:177,
+  sport:'フルコンタクト空手（極真空手）',
+  exp:'空手歴30年、極真空手世界大会出場経験あり',
+  gear:'Hammerstrength（プレートロード式マシン）＋ Huawei Watch GT3 Pro'
+};
+const HR_ZONES = [
+  {n:'安静',      min:0,   max:88,  cls:'z-rest'},
+  {n:'ウォームアップ',min:89,max:106,cls:'z-warm'},
+  {n:'脂肪燃焼',  min:107, max:124, cls:'z-fat'},
+  {n:'有酸素',    min:125, max:142, cls:'z-cardio'},
+  {n:'最大強度',  min:143, max:999, cls:'z-max'},
+];
+const HS = ['HS チェストプレス（フラット）','HS インクラインプレス','HS ショルダープレス',
+  'HS ローロウ','HS ハイロウ','HS ラットプルダウン','HS レッグプレス',
+  'HS レッグカール','HS レッグエクステンション','HS ヒップスラスト',
+  'HS アブダクション','HS アダクション','HS アームカール',
+  'HS トライセプスエクステンション','HS ネックプレス'];
+const ICONS = ['ti-barbell','ti-weight','ti-run','ti-activity','ti-bolt','ti-dumbbell'];
+
+// ── STATE ──────────────────────────────────────────────
+let bleDevice=null, bleChar=null, bleOn=false, bleIng=false;
+let hr=0, hrHist=[], hrMin=999, hrMax=0, hrSum=0, hrCnt=0;
+let machines=[
+  {id:1,name:'HS チェストプレス',icon:'ti-barbell',sets:[{w:'60',r:'8',ok:true},{w:'65',r:'6',ok:false}]},
+  {id:2,name:'HS レッグプレス',  icon:'ti-weight', sets:[{w:'120',r:'5',ok:false}]},
+];
+let nextId=3, goal='打撃力強化（突き・蹴り）';
+const histData=[
+  {date:'5/19',lbl:'月',sets:18,vol:4320,tag:'打撃力'},
+  {date:'5/21',lbl:'水',sets:15,vol:3780,tag:'瞬発力'},
+  {date:'5/23',lbl:'金',sets:20,vol:4950,tag:'体幹'},
+  {date:'5/26',lbl:'今日',sets:0,vol:0,tag:'記録中'},
+];
+
+// ── TAB SWITCH ─────────────────────────────────────────
+function switchTab(id,btn){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='history') renderHistory();
+  if(id==='hr') setTimeout(drawChart,80);
+}
+
+// ── BLE HEART RATE ─────────────────────────────────────
+function zone(h){ return HR_ZONES.find(z=>h>=z.min&&h<=z.max)||HR_ZONES[0]; }
+
+function onHR(e){
+  const v=e.target.value, f=v.getUint8(0);
+  const val=(f&1)?v.getUint16(1,true):v.getUint8(1);
+  hr=val; hrHist.push(val); if(hrHist.length>80)hrHist.shift();
+  if(val<hrMin)hrMin=val; if(val>hrMax)hrMax=val;
+  hrSum+=val; hrCnt++;
+  // update displays
+  const n=document.getElementById('hr-num');
+  n.textContent=val; n.className='hr-number live';
+  const z=zone(val);
+  document.getElementById('hr-zone-lbl').textContent='ゾーン: '+z.n;
+  const zb=document.getElementById('hr-zone-badge');
+  zb.textContent=z.n; zb.className='zone-badge '+z.cls;
+  document.getElementById('hr-s-min').textContent=hrMin===999?'--':hrMin;
+  document.getElementById('hr-s-max').textContent=hrMax;
+  document.getElementById('hr-s-avg').textContent=Math.round(hrSum/hrCnt);
+  document.getElementById('hr-pill-val').textContent=val+' bpm';
+  document.getElementById('hr-dot').className='hr-dot pulse';
+  const b=document.getElementById('hr-banner');
+  b.classList.add('show');
+  document.getElementById('hr-banner-val').textContent=val+' bpm';
+  drawChart();
+}
+
+function drawChart(){
+  const c=document.getElementById('hr-canvas');
+  const w=c.parentElement.offsetWidth||320, h=64;
+  c.width=w; c.height=h;
+  const ctx=c.getContext('2d');
+  ctx.clearRect(0,0,w,h);
+  if(hrHist.length<2)return;
+  const mn=Math.min(...hrHist)-8, mx=Math.max(...hrHist)+8, rng=mx-mn||1;
+  const sx=w/(hrHist.length-1);
+  // fill
+  ctx.beginPath();
+  ctx.fillStyle='rgba(226,75,74,0.12)';
+  hrHist.forEach((v,i)=>{
+    const x=i*sx, y=h-((v-mn)/rng*(h-6))-3;
+    i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+  });
+  ctx.lineTo((hrHist.length-1)*sx,h); ctx.lineTo(0,h); ctx.closePath(); ctx.fill();
+  // line
+  ctx.beginPath();
+  ctx.strokeStyle='#E24B4A'; ctx.lineWidth=2; ctx.lineJoin='round';
+  hrHist.forEach((v,i)=>{
+    const x=i*sx, y=h-((v-mn)/rng*(h-6))-3;
+    i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+  });
+  ctx.stroke();
+}
+
+async function toggleBLE(){
+  if(bleOn){disconnBLE();return;}
+  if(bleIng)return;
+  await connBLE();
+}
+
+async function connBLE(){
+  if(!navigator.bluetooth){
+    setMsg('Web Bluetooth非対応です。Android Chrome でお試しください。','err');
+    return;
+  }
+  bleIng=true; setBtnState('connecting');
+  setMsg('デバイスを検索中... ダイアログからウォッチを選択してください','warn');
+  try{
+    bleDevice=await navigator.bluetooth.requestDevice({
+      filters:[{services:['heart_rate']},{namePrefix:'HUAWEI'},{namePrefix:'HW-'},{namePrefix:'Honor'}],
+      optionalServices:['heart_rate']
+    });
+    setMsg('接続中...','warn');
+    bleDevice.addEventListener('gattserverdisconnected',onDisc);
+    const srv=await bleDevice.gatt.connect();
+    const svc=await srv.getPrimaryService('heart_rate');
+    bleChar=await svc.getCharacteristic('heart_rate_measurement');
+    await bleChar.startNotifications();
+    bleChar.addEventListener('characteristicvaluechanged',onHR);
+    bleOn=true; bleIng=false;
+    setBtnState('connected');
+    setMsg('✓ '+(bleDevice.name||'デバイス')+' に接続しました','ok');
+    document.getElementById('hr-pill').className='hr-pill connected';
+  }catch(e){
+    bleIng=false; setBtnState('disconnected');
+    const m=e.name==='NotFoundError'?'デバイスが見つかりませんでした。ブロードキャストをオンにしてください。'
+            :e.name==='SecurityError'?'Bluetooth権限が必要です。ブラウザ設定を確認してください。'
+            :'接続失敗: '+e.message;
+    setMsg(m,'err');
+  }
+}
+
+function onDisc(){
+  bleOn=false; setBtnState('disconnected');
+  setMsg('切断されました。再接続するにはボタンを押してください。','err');
+  document.getElementById('hr-pill').className='hr-pill';
+  document.getElementById('hr-dot').className='hr-dot';
+}
+
+function disconnBLE(){
+  if(bleDevice?.gatt.connected)bleDevice.gatt.disconnect();
+  bleOn=false; setBtnState('disconnected');
+  setMsg('切断しました。','');
+  document.getElementById('hr-pill').className='hr-pill';
+  document.getElementById('hr-dot').className='hr-dot';
+}
+
+function setBtnState(s){
+  const btn=document.getElementById('connect-btn'),txt=document.getElementById('connect-txt');
+  btn.disabled=s==='connecting';
+  if(s==='disconnected'){btn.className='btn-primary btn-connect';txt.textContent='Huawei Watch に接続';}
+  else if(s==='connecting'){btn.className='btn-primary btn-connecting';txt.textContent='接続中...';}
+  else{btn.className='btn-primary btn-disconnect';txt.textContent='切断する';}
+}
+function setMsg(m,t){
+  const el=document.getElementById('ble-msg');
+  el.textContent=m;
+  el.className='ble-status'+(t?' '+t:'');
+}
+
+// ── MACHINES ───────────────────────────────────────────
+function renderMachines(){
+  const c=document.getElementById('machines-wrap'); c.innerHTML='';
+  machines.forEach(m=>{
+    const done=m.sets.every(s=>s.ok);
+    const vol=m.sets.reduce((a,s)=>a+(parseFloat(s.w||0)*parseInt(s.r||0)),0);
+    const d=document.createElement('div'); d.className='machine-card';
+    d.innerHTML=`
+      <div class="machine-hdr">
+        <div class="machine-name-row">
+          <div class="m-icon"><i class="ti ${m.icon}"></i></div>
+          <span class="m-name">${m.name}</span>
+        </div>
+        <div class="badge-row">
+          ${m.name.includes('HS')?'<span class="badge badge-hs">HS</span>':''}
+          ${done?'<span class="badge badge-done">✓ 完了</span>':''}
+        </div>
+      </div>
+      ${vol>0?`<div class="vol-row">ボリューム: ${Math.round(vol).toLocaleString()} kg</div>`:''}
+      ${m.sets.map((s,i)=>`
+        <div class="set-row">
+          <span class="set-lbl">S${i+1}</span>
+          <input class="num-input" type="number" inputmode="decimal" value="${s.w}" placeholder="kg" onchange="upd(${m.id},${i},'w',this.value)"/>
+          <span class="unit-lbl">kg</span>
+          <input class="num-input" type="number" inputmode="numeric" value="${s.r}" placeholder="rep" onchange="upd(${m.id},${i},'r',this.value)"/>
+          <span class="unit-lbl">rep</span>
+          <button class="done-btn ${s.ok?'ok':''}" onclick="tog(${m.id},${i})">
+            <i class="ti ${s.ok?'ti-check':'ti-circle'}"></i>
+          </button>
+        </div>`).join('')}
+      <button class="add-set-btn" onclick="addSet(${m.id})">+ セットを追加</button>`;
+    c.appendChild(d);
+  });
+  // save to localStorage
+  try{ localStorage.setItem('machines', JSON.stringify(machines)); }catch(e){}
+}
+
+function upd(mid,si,f,v){
+  const m=machines.find(x=>x.id===mid); if(m){m.sets[si][f]=v; renderMachines();}
+}
+function tog(mid,si){
+  const m=machines.find(x=>x.id===mid); if(m){m.sets[si].ok=!m.sets[si].ok; renderMachines();}
+}
+function addSet(mid){
+  const m=machines.find(x=>x.id===mid);
+  if(m){const l=m.sets[m.sets.length-1]; m.sets.push({w:l?l.w:'',r:l?l.r:'',ok:false}); renderMachines();}
+}
+
+function openModal(){
+  document.getElementById('hs-list').innerHTML=HS.map(n=>
+    `<div class="hs-item" onclick="selHS('${n}')">${n}<i class="ti ti-plus" style="font-size:14px;color:var(--txt3)"></i></div>`
+  ).join('');
+  document.getElementById('m-input').value='';
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){ document.getElementById('modal').classList.remove('open'); }
+function selHS(n){ document.getElementById('m-input').value=n; }
+function addMachine(){
+  const n=document.getElementById('m-input').value.trim(); if(!n)return;
+  machines.push({id:nextId++,name:n,icon:ICONS[machines.length%ICONS.length],sets:[{w:'',r:'',ok:false}]});
+  closeModal(); renderMachines();
+}
+
+// ── HISTORY ────────────────────────────────────────────
+function renderHistory(){
+  const vols=histData.map(d=>d.vol), mx=Math.max(...vols,1);
+  document.getElementById('vol-chart').innerHTML=histData.map((d,i)=>`
+    <div class="bar-col">
+      <div class="bar-fill ${i===histData.length-1?'hi':''}" style="height:${Math.round(d.vol/mx*62)+4}px"></div>
+      <span class="bar-lbl">${d.lbl}</span>
+    </div>`).join('');
+  document.getElementById('hist-wrap').innerHTML=histData.filter(d=>d.vol>0).reverse().map(d=>`
+    <div class="hist-item">
+      <div class="hist-date-row">
+        <span class="hist-date">${d.date}(${d.lbl})</span>
+        <span class="hist-tag">${d.tag}</span>
+      </div>
+      <div class="hist-grid">
+        <div class="hist-stat"><div class="h-val">${d.sets}</div><div class="h-key">セット数</div></div>
+        <div class="hist-stat"><div class="h-val">${d.vol.toLocaleString()}</div><div class="h-key">総ボリューム</div></div>
+      </div>
+    </div>`).join('');
+}
+
+// ── AI ─────────────────────────────────────────────────
+function selGoal(el,g){
+  document.querySelectorAll('.goal-chips .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active'); goal=g;
+}
+// alias for inline onclick
+function selGoal(el,g){ selGoal2(el,g); }
+function selGoal2(el,g){
+  document.querySelectorAll('#tab-ai .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active'); goal=g;
+}
+// fix: use direct handler
+document.querySelectorAll('#tab-ai .chip').forEach(c=>{
+  c.addEventListener('click',function(){
+    document.querySelectorAll('#tab-ai .chip').forEach(x=>x.classList.remove('active'));
+    this.classList.add('active');
+    goal=this.getAttribute('data-g')||goal;
+  });
+});
+
+function sysPrompt(){
+  const hrInfo=bleOn&&hr>0
+    ?`現在の心拍: ${hr}bpm（ゾーン:${zone(hr).n}、最大心拍比${Math.round(hr/USER.maxHR*100)}%）、本日Max:${hrMax}bpm、平均:${hrCnt>0?Math.round(hrSum/hrCnt):'-'}bpm`
+    :'心拍データ: 未接続';
+  return `あなたは競技スポーツに精通したプロのパーソナルトレーナー兼ストレングスコーチです。
+クライアント:
+- 年齢: ${USER.age}歳（1982年8月1日）/ ${USER.gender} / 身長${USER.height}cm / 体重${USER.weight}kg / 推定最大心拍${USER.maxHR}bpm
+- 競技: ${USER.sport} / ${USER.exp}
+- 機器: ${USER.gear}
+- ${hrInfo}
+必ず考慮: ①30年競技歴による関節・腱の蓄積ストレス ②43歳のホルモン変化・回復力低下 ③空手の爆発的・回旋動作特性 ④Hammerstrengthの左右独立軌道の特性 ⑤世界大会レベルの競技強度
+回答: 日本語・具体的数値（重量・rep・セット・インターバル・心拍ゾーン）を含めること`;
+}
+
+async function getAdvice(){
+  const box=document.getElementById('advice-box');
+  box.className='advice-box loading';
+  box.innerHTML='<div class="dots"><span></span><span></span><span></span></div> AIコーチが分析中...';
+  const ml=machines.map(m=>{const b=m.sets.reduce((a,s)=>parseFloat(a.w||0)>parseFloat(s.w||0)?a:s,m.sets[0]);return `${m.name}:${b.w||'未記録'}kg×${b.r||'?'}rep`;}).join(', ');
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:sysPrompt(),messages:[{role:'user',content:`記録: ${ml||'なし'}\n目標: ${goal}\n\n私の経歴・心拍・記録を踏まえ300字以内で具体的なアドバイスをください。`}]})});
+    const d=await r.json();
+    box.className='advice-box'; box.textContent=d.content?.map(c=>c.text||'').join('')||'取得できませんでした。';
+  }catch(e){box.className='advice-box'; box.textContent='エラーが発生しました。再試行してください。';}
+}
+
+async function askQ(){
+  const q=document.getElementById('ai-q').value.trim(); if(!q)return;
+  const box=document.getElementById('qa-box');
+  box.style.display='block'; box.className='advice-box loading';
+  box.innerHTML='<div class="dots"><span></span><span></span><span></span></div> 回答を生成中...';
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:sysPrompt(),messages:[{role:'user',content:q}]})});
+    const d=await r.json();
+    box.className='advice-box'; box.textContent=d.content?.map(c=>c.text||'').join('')||'取得できませんでした。';
+  }catch(e){box.className='advice-box'; box.textContent='エラーが発生しました。';}
+}
+
+// ── INIT ───────────────────────────────────────────────
+try{
+  const saved=localStorage.getItem('machines');
+  if(saved){ machines=JSON.parse(saved); nextId=Math.max(...machines.map(m=>m.id))+1; }
+}catch(e){}
+renderMachines();
+
+// ── SERVICE WORKER ─────────────────────────────────────
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
